@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 800 600">
+  <title>Accessibility after a denied request</title>
+  <rect width="800" height="600" rx="6" fill="white"/>
+  <defs>
+    <g id="block" stroke="#111" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M0 0l50-25 338 169-50 25Z" fill="#eaeaea"/>
+      <path d="M338 169l50-25v70l-50 25Z" fill="#f6f6f6"/>
+      <path d="M0 0l338 169v70L0 70Z" fill="white"/>
+      <path d="M0 0l-226 113M0 70l-226 113" stroke-dasharray="2 4"/>
+    </g>
+    <g id="arrow"><path d="M0 0v48" stroke="black" stroke-width="1.7"/><path d="M-7 38H7L0 53Z"/></g>
+  </defs>
+  <g font-family="Menlo, monospace" font-size="18" fill="#111">
+    <text x="30" y="36" font-size="14">SAMPERMISSIONS//<tspan x="30" dy="18">ACCESSIBILITY</tspan><tspan x="30" dy="18">FIX FLOW / 01</tspan></text>
+    <g transform="translate(310 66)">
+      <use href="#block"/><use href="#block" y="136"/><use href="#block" y="272"/>
+      <g transform="matrix(1 .5 0 1 18 0)">
+        <text y="29">APP EXPLAINS WHY<tspan x="0" dy="23">MACOS ASKS FOR ACCESS</tspan></text>
+        <text y="165">FIX OPENS THE PANE<tspan x="0" dy="23">AND SHOWS THE DRAG PANEL</tspan></text>
+        <text y="314">ACCESS GRANTED</text>
+        <g transform="translate(257 307)" stroke="#111" stroke-width="1.5">
+          <rect x="-8" y="-12" width="46" height="24" rx="12" fill="#ddd"/>
+          <circle cx="26" r="9" fill="white"/>
+        </g>
+      </g>
+      <g transform="matrix(1 -.5 0 1 -226 113)">
+        <text y="42">FIRST REQUEST</text>
+        <text y="165">AFTER DENIAL<tspan x="0" dy="23">CLICK FIX</tspan></text>
+        <text y="301">DRAG APP INTO LIST<tspan x="0" dy="23">AND ALLOW ACCESS</tspan></text>
+      </g>
+      <use href="#arrow" x="87" y="113.5"/><use href="#arrow" x="253" y="196.5"/>
+      <use href="#arrow" x="87" y="249.5"/><use href="#arrow" x="253" y="332.5"/>
+    </g>
+  </g>
+</svg>

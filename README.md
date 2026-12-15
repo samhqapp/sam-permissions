@@ -12,6 +12,8 @@
 
 ## Why SamPermissions
 
+<img src="docs/art/fix-flow.png" width="800" alt="The app explains why it needs Accessibility. If the user denies the macOS request, Fix opens Settings and a panel for dragging the app into the list.">
+
 - **Every privacy permission.** One flow for all of them: your short prompt once, the macOS request, then Fix opens the right pane with a drag panel beside System Settings.
 - **Repair an old grant.** If a signing change breaks Screen Recording access, Fix clears the old grant and helps the user allow access again.
 - **Reopen once when needed.** If the running app can't see a new Screen Recording grant, SamPermissions reopens the app to pick it up.
@@ -62,6 +64,8 @@ Set `SamPermissions.shared.onLoop` if you want your app to offer the report to t
 Call `request(_:confirm:)` when a feature first needs access, such as a capture hotkey. Only the first call runs `confirm` (your own explanation) and the macOS request. SamPermissions remembers a Cancel or Deny, so later calls return `.denied` with no prompt, and your app shows Fix. Microphone, camera, calendars, and reminders answer later, so use `await requestAccess(_:confirm:)` for them to get the user's answer. Never call a macOS permission request yourself.
 
 Call `reason(_:)` to pick the line you show beside Fix. It returns `nil` when access is granted, `.notAllowed` when the permission was never asked, switched off, or reset, `.staleGrant` when the switch is on for an old signature of the app, and `.needsRelaunch` when the switch is on but the app must restart to see it.
+
+<img src="docs/art/repair.png" width="800" alt="After a signing change, Fix clears the stale Screen Recording grant and reopens the app to ask again. If macOS still reports the old status after approval, the app reopens once to see the grant.">
 
 ## Permissions
 

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 800 600">
+  <title>Repairing Screen Recording after a signing change</title>
+  <rect width="800" height="600" rx="6" fill="white"/>
+  <defs>
+    <g id="slab" stroke="#111" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M0 0l50-25 338 169-50 25Z" fill="#eaeaea"/>
+      <path d="M338 169l50-25v70l-50 25Z" fill="#f6f6f6"/>
+      <path d="M0 0l338 169v70L0 70Z" fill="white"/>
+    </g>
+    <g id="half" stroke="#111" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M0 0l40-20 146 73-40 20Z" fill="#eaeaea"/>
+      <path d="M146 73l40-20v70l-40 20Z" fill="#f6f6f6"/>
+      <path d="M0 0l146 73v70L0 70Z" fill="white"/>
+    </g>
+    <path id="leaders" d="M0 0l-232 116M0 70l-232 116" stroke="#111" stroke-width="1.5" stroke-dasharray="2 4"/>
+    <g id="arrow"><path d="M0 0v48" stroke="black" stroke-width="1.7"/><path d="M-7 38H7L0 53Z"/></g>
+  </defs>
+  <g font-family="Menlo, monospace" font-size="18" fill="#111">
+    <text x="30" y="36" font-size="14">SAMPERMISSIONS//<tspan x="30" dy="18">SCREEN RECORDING</tspan><tspan x="30" dy="18">GRANT REPAIR / 02</tspan></text>
+    <g transform="translate(310 66)">
+      <use href="#leaders"/><use href="#leaders" y="136"/><use href="#leaders" y="272"/>
+      <use href="#slab"/><use href="#half" y="136"/><use href="#half" x="192" y="232"/><use href="#slab" y="272"/>
+      <g transform="matrix(1 .5 0 1 0 0)">
+        <text x="18" y="29">SWITCH ON<tspan x="18" dy="23">ACCESS STILL DENIED</tspan></text>
+        <g transform="translate(270 35)" stroke="#111" stroke-width="1.5">
+          <rect x="-8" y="-12" width="46" height="24" rx="12" fill="#ddd"/>
+          <circle cx="26" r="9" fill="white"/>
+        </g>
+        <text x="12" y="165">CLEAR THE<tspan x="12" dy="23">OLD GRANT</tspan></text>
+        <text x="204" y="165">REOPEN AND<tspan x="204" dy="23">ASK AGAIN</tspan></text>
+        <text x="18" y="301">REOPEN ONCE IF MACOS<tspan x="18" dy="23">STILL REPORTS DENIED</tspan></text>
+      </g>
+      <g transform="matrix(1 -.5 0 1 -232 116)">
+        <text y="29">APP SIGNATURE<tspan x="0" dy="23">CHANGED</tspan></text>
+        <text y="178">CLICK FIX</text>
+        <text y="314">ALLOW ACCESS</text>
+      </g>
+      <use href="#arrow" x="87" y="113.5"/>
+      <path d="M146 224l42 21" stroke="#111" stroke-width="1.7"/>
+      <path d="M192 247l-10-13-6 12Z"/>
+      <use href="#arrow" x="264" y="338"/>
+    </g>
+  </g>
+</svg>
