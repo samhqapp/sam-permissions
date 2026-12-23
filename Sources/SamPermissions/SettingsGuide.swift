@@ -6,7 +6,7 @@ import ServiceManagement
 import SwiftUI
 import UserNotifications
 
-/// A System Settings page an app sends the user to. PermissionFlow's drag panel covers most privacy panes;
+/// A System Settings page an app sends the user to. PermissionFlow's panel covers most privacy panes;
 /// these pages get SamPermissions' own panel, which looks the same and shows one plain line instead of the drag card.
 public enum SettingsPage: Equatable, Sendable {
     /// Login Items & Extensions, such as an `SMAppService` helper waiting for approval.
@@ -19,7 +19,7 @@ public enum SettingsPage: Equatable, Sendable {
     case localNetwork
     /// This app's own Notifications page.
     case notifications
-    /// A privacy pane. Panes with PermissionFlow's drag panel show that panel; the rest, and Full Disk Access on
+    /// A privacy pane. Panes with PermissionFlow's panel show that panel; the rest, and Full Disk Access on
     /// macOS 27.3 and later, show this one.
     case permission(PermissionFlowPane)
 
