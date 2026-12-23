@@ -26,6 +26,9 @@ struct PanelRenderTests {
                 GuidePanelView(page: .automation(target: "com.apple.finder"), app: name, icon: icon, close: {})
                 Text("SamPermissions guide: Camera").font(.caption).foregroundStyle(.secondary)
                 GuidePanelView(page: .permission(.camera), app: name, icon: icon, close: {})
+                Text("SamPermissions guide: Full Disk Access, app and helper").font(.caption).foregroundStyle(.secondary)
+                GuidePanelView(page: .permission(.fullDiskAccess), app: name, icon: icon, close: {})
+                GuidePanelView(page: .permission(.fullDiskAccess), app: "Agents Helper", outer: name, icon: icon, close: {})
             }
             .padding(24)
             .frame(width: 520)
