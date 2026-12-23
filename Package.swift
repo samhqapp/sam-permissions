@@ -5,7 +5,7 @@ let package = Package(
     name: "sam-permissions",
     platforms: [.macOS(.v14)],
     products: [.library(name: "SamPermissions", targets: ["SamPermissions"])],
-    dependencies: [.package(url: "https://github.com/jaywcjlove/PermissionFlow.git", exact: "2.11.4")],
+    dependencies: [.package(url: "https://github.com/jaywcjlove/PermissionFlow.git", exact: "3.1.0")],
     targets: [
         .target(name: "SamPermissions", dependencies: [
             .product(name: "PermissionFlow", package: "PermissionFlow"),

@@ -1,5 +1,5 @@
 import AppKit
-import PermissionFlow
+@testable import PermissionFlow
 import SwiftUI
 import Testing
 @testable import SamPermissions
@@ -150,6 +150,29 @@ struct FlowTests {
         #expect(name(28, 0) == "System & App Protection Override")
     }
 
+    /// Both panels must call the page the same, on every macOS.
+    @Test func permissionFlowNamesTheAccessibilityPageTheSameWay() {
+        for (major, minor) in [(26, 5), (27, 0), (27, 2), (27, 3), (28, 0)] {
+            let version = OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0)
+            let key = PermissionFlowResources.accessibilityName(operatingSystemVersion: version)
+            #expect(PermissionFlowResources.localizedString(for: key, localeIdentifier: "en")
+                == SettingsPage.accessibilityName(version))
+        }
+    }
+
+    /// From 27.3 the lists take no dragged app, so PermissionFlow must show its + instructions, not the drag card.
+    @Test func permissionFlowDropsTheDragCardOnMacOS27_3() throws {
+        for pane in [PermissionFlowPane.accessibility, .inputMonitoring, .screenRecording] {
+            func guide(_ minor: Int) -> PermissionFlowPane.PickerGuide? {
+                pane.pickerGuide(operatingSystemVersion: .init(majorVersion: 27, minorVersion: minor, patchVersion: 0))
+            }
+            #expect(guide(2) == nil)
+            let text = try #require(guide(3)).instructions(appName: "Hushpen", localeIdentifier: "en")
+            #expect(text.range(of: "Hushpen") != nil)
+            #expect(text.range(of: "+") != nil)
+        }
+    }
+
     /// The + picker shows file names, whatever the bundle calls itself.
     @Test func guideUsesTheNameShownInApplications() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -187,9 +210,9 @@ struct FlowTests {
             == "Turn on the switch next to Hushpen.")
     }
 
-    @Test func fullDiskAccessDropsTheDragPanelOnMacOS27_3() {
+    @Test func fullDiskAccessGetsItsOwnPanelOnMacOS27_3() {
         func uses(_ pane: PermissionFlowPane, _ major: Int, _ minor: Int, _ patch: Int) -> Bool {
-            SamPermissions.usesDragPanel(for: pane, osVersion: .init(majorVersion: major, minorVersion: minor, patchVersion: patch))
+            SamPermissions.usesPermissionFlowPanel(for: pane, osVersion: .init(majorVersion: major, minorVersion: minor, patchVersion: patch))
         }
         #expect(uses(.fullDiskAccess, 26, 5, 0))
         #expect(uses(.fullDiskAccess, 27, 2, 1))

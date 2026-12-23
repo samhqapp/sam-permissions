@@ -171,7 +171,7 @@ public final class SamPermissions {
 
     private func guide(_ pane: PermissionFlowPane, from source: CGRect?) {
         settingsChanged = false
-        if Self.usesDragPanel(for: pane) {
+        if Self.usesPermissionFlowPanel(for: pane) {
             settingsGuide.close()
             flow.authorize(pane: pane, sourceFrameInScreen: source)
         } else {
@@ -180,8 +180,10 @@ public final class SamPermissions {
         follow(pane)
     }
 
-    /// False: the pane gets SamPermissions' own guide panel.
-    nonisolated static func usesDragPanel(
+    /// True: PermissionFlow's panel, a drag card, or from macOS 27.3 instructions for the + button.
+    /// False: SamPermissions' own guide panel. Full Disk Access keeps it on 27.3 because PermissionFlow's text
+    /// names neither Bypass System Protections nor the app that holds a helper.
+    nonisolated static func usesPermissionFlowPanel(
         for pane: PermissionFlowPane, osVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
     ) -> Bool {
         if pane == .fullDiskAccess, SettingsPage.isMacOS27_3OrLater(osVersion) { return false }

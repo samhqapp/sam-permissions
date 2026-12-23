@@ -12,14 +12,19 @@ struct PanelRenderTests {
     func renderPanels() throws {
         let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SAM_RENDER_DIR"]!)
         let app = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SAM_RENDER_APP"] ?? "/System/Applications/Calendar.app")
-        let controller = PermissionFlowController(configuration: .init(requiredAppURLs: [app]))
-        controller.isSettingsFrontmost = true
+        let controllers = [PermissionFlowPane.accessibility, .inputMonitoring, .screenRecording].map { pane in
+            let controller = PermissionFlowController(configuration: .init(requiredAppURLs: [app]))
+            controller.isSettingsFrontmost = true
+            controller.currentPane = pane
+            return controller
+        }
         let icon = NSWorkspace.shared.icon(forFile: app.path)
         let name = SettingsPage.appName(at: app)
         for (label, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             let column = VStack(alignment: .leading, spacing: 18) {
-                Text("PermissionFlow (real)").font(.caption).foregroundStyle(.secondary)
-                PermissionFlowPanelView(controller: controller)
+                Text("PermissionFlow (real): Accessibility, Input Monitoring, Screen Recording")
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(controllers, id: \.currentPane) { PermissionFlowPanelView(controller: $0) }
                 Text("SamPermissions guide: Login Items").font(.caption).foregroundStyle(.secondary)
                 GuidePanelView(page: .loginItems, app: name, icon: icon, close: {})
                 Text("SamPermissions guide: Automation").font(.caption).foregroundStyle(.secondary)
