@@ -160,6 +160,10 @@ public final class SamPermissions {
     /// Apple Events. Call from a click; `source` is the button's frame in screen coordinates.
     /// `allowed` replaces the built-in status read, such as a daemon helper's own `SMAppService` status;
     /// the panel closes once it returns true.
+    ///
+    /// Unlike `resolve`, this always opens Settings, even when `access(_:)` reads granted. Pass `allowed` with
+    /// `.permission(.fullDiskAccess)`: the built-in read only probes files, so it can read granted while your
+    /// app is still blocked, and the panel would close at once.
     public func guide(_ page: SettingsPage, from source: CGRect? = nil, allowed: (@MainActor () -> Bool)? = nil) {
         if case .permission(let pane) = page, allowed == nil { return guide(pane, from: source) }
         show(page, from: source, allowed: allowed)
@@ -167,7 +171,7 @@ public final class SamPermissions {
 
     private func guide(_ pane: PermissionFlowPane, from source: CGRect?) {
         settingsChanged = false
-        if pane.supportsFloatingAuthorizationPanel {
+        if Self.usesDragPanel(for: pane) {
             settingsGuide.close()
             flow.authorize(pane: pane, sourceFrameInScreen: source)
         } else {
@@ -176,9 +180,17 @@ public final class SamPermissions {
         follow(pane)
     }
 
+    /// False: the pane gets SamPermissions' own guide panel.
+    nonisolated static func usesDragPanel(
+        for pane: PermissionFlowPane, osVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> Bool {
+        if pane == .fullDiskAccess, SettingsPage.isMacOS27_3OrLater(osVersion) { return false }
+        return pane.supportsFloatingAuthorizationPanel
+    }
+
     private func show(_ page: SettingsPage, from source: CGRect?, allowed: (@MainActor () -> Bool)? = nil) {
         flow.closePanel()
-        NSWorkspace.shared.open(page.url)
+        page.open()
         settingsGuide.show(page, from: source) { [weak self] in
             await Self.status(page, allowed: allowed) { self?.access($0) == .granted }
         }

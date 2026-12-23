@@ -26,7 +26,7 @@ Requires macOS 14 or later and Swift 6.1 or later.
 Add the package to your Swift Package Manager dependencies.
 
 ```swift
-.package(url: "https://github.com/samhqapp/sam-permissions.git", exact: "0.3.2")
+.package(url: "https://github.com/samhqapp/sam-permissions.git", exact: "0.3.3")
 ```
 
 Add the product to your app target's dependencies.
@@ -81,12 +81,18 @@ The panel next to System Settings needs no extra permission.
 | Calendars | macOS prompt | Pane and guide panel | Live |
 | Reminders | macOS prompt | Pane and guide panel | Live |
 | Bluetooth | None | Pane and panel | Live |
-| Full Disk Access | None | Pane and panel | Live |
+| Full Disk Access | None | Pane and panel (guide panel on macOS 27.3 or later) | Live |
 | App Management | None | Pane and panel | No status from macOS |
 | Developer Tools | None | Pane and panel | No status from macOS |
 | Media & Apple Music | None | Pane and panel | Live |
 
 Microphone, camera, calendars, and reminders show only apps that asked, so they get SamPermissions' own panel instead of the drag panel: the same look, with one line such as "Turn on the switch next to Task Manager." For a pane with no status, `access(_:)` never reads granted; check by using the feature. Fix repairs an old-signature grant with a reset only for Accessibility and Screen Recording.
+
+macOS 27.3 removed drag and drop into Full Disk Access and no longer lists apps there by itself. On 27.3 or later, the guide panel tells the user to click **+**, add your app, and choose **Bypass System Protections**. The built-in status only checks whether protected files can be read, so it can read granted too early. Pass your own check as `allowed`; Settings then always opens, and the panel closes when your check returns true or the user closes Settings.
+
+```swift
+SamPermissions.shared.guide(.permission(.fullDiskAccess), from: buttonFrame) { hasFullDiskAccess() }
+```
 
 ### Other Settings pages
 

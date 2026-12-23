@@ -17,7 +17,8 @@ public enum SettingsPage: Equatable, Sendable {
     case localNetwork
     /// This app's own Notifications page.
     case notifications
-    /// A privacy pane. Panes with PermissionFlow's drag panel show that panel; the rest show this one.
+    /// A privacy pane. Panes with PermissionFlow's drag panel show that panel; the rest, and Full Disk Access on
+    /// macOS 27.3 and later, show this one.
     case permission(PermissionFlowPane)
 
     var url: URL {
@@ -34,6 +35,11 @@ public enum SettingsPage: Equatable, Sendable {
         }
     }
 
+    /// Login Items goes through Apple's own call, which survives a changed Settings URL.
+    func open() {
+        if self == .loginItems { SMAppService.openSystemSettingsLoginItems() } else { NSWorkspace.shared.open(url) }
+    }
+
     var name: String {
         switch self {
         case .loginItems: "Login Items"
@@ -42,17 +48,42 @@ public enum SettingsPage: Equatable, Sendable {
         case .localNetwork: "Local Network"
         case .notifications: "Notifications"
         case .permission(let pane):
-            ["camera": "Camera", "microphone": "Microphone", "calendars": "Calendars",
-             "reminders": "Reminders"][pane.rawValue] ?? pane.rawValue
+            switch pane {
+            // macOS 27 renamed the page.
+            case .accessibility:
+                ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+                    ? "Device Control and Data Access" : "Accessibility"
+            case .appManagement: "App Management"
+            case .bluetooth: "Bluetooth"
+            case .calendars: "Calendars"
+            case .camera: "Camera"
+            case .developerTools: "Developer Tools"
+            case .fullDiskAccess: "Full Disk Access"
+            case .inputMonitoring: "Input Monitoring"
+            case .mediaAppleMusic: "Media & Apple Music"
+            case .microphone: "Microphone"
+            case .reminders: "Reminders"
+            case .screenRecording: "Screen Recording"
+            }
         }
     }
 
-    func line(app: String) -> String {
+    func line(app: String, macOS27_3: Bool = isMacOS27_3OrLater()) -> String {
         switch self {
         case .automation(let target): "Turn on \(Self.appName(bundleID: target)) under \(app)."
         case .notifications: "Turn on Allow notifications."
+        case .permission(.fullDiskAccess):
+            macOS27_3 ? "Click + to add \(app), then choose Bypass System Protections."
+                : "Click + or turn on the switch next to \(app)."
         default: "Turn on the switch next to \(app)."
         }
+    }
+
+    /// macOS 27.3 removed drag and drop into Full Disk Access and no longer lists apps there by itself.
+    static func isMacOS27_3OrLater(
+        _ version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> Bool {
+        version.majorVersion > 27 || (version.majorVersion == 27 && version.minorVersion >= 3)
     }
 
     /// True once the user allowed it. nil: macOS gives no status, so the panel closes only with Settings.
@@ -150,12 +181,19 @@ final class SettingsGuide {
         panel.animationBehavior = .utilityWindow
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
-        panel.contentView = host
+        host.safeAreaRegions = []
+        // A plain container: a hosting view as contentView can crash AppKit's constraint pass while the frame animates.
+        let container = NSView(frame: CGRect(origin: .zero, size: panel.frame.size))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
         return panel
     }
 
     static func height(of panel: NSPanel, width: CGFloat) -> CGFloat {
-        guard let host = panel.contentView else { return 96 }
+        guard let container = panel.contentView, let host = container.subviews.first else { return 96 }
+        defer { host.frame = container.bounds }
         host.setFrameSize(NSSize(width: width, height: 4096))
         host.layoutSubtreeIfNeeded()
         return max(96, host.fittingSize.height)
