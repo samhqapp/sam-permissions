@@ -198,11 +198,10 @@ final class SettingsGuide {
     }
 
     static func height(of panel: NSPanel, width: CGFloat) -> CGFloat {
-        guard let container = panel.contentView, let host = container.subviews.first else { return 96 }
-        defer { host.frame = container.bounds }
-        host.setFrameSize(NSSize(width: width, height: 4096))
-        host.layoutSubtreeIfNeeded()
-        return max(96, host.fittingSize.height)
+        guard let host = panel.contentView?.subviews.first as? NSHostingView<GuidePanelView> else { return 96 }
+        // Not fittingSize: it is always zero for the panel's host, whose sizing options are off.
+        let fit = NSHostingController(rootView: host.rootView).sizeThatFits(in: NSSize(width: width, height: 4096))
+        return max(96, fit.height)
     }
 
     private func place(_ panel: NSPanel, under settings: CGRect, flyFrom source: CGRect?) {

@@ -163,13 +163,15 @@ struct FlowTests {
     }
 
     @Test @MainActor func panelHostsSwiftUIInAPlainContainer() throws {
-        let panel = SettingsGuide.makePanel(GuidePanelView(page: .permission(.fullDiskAccess), app: "Hushpen",
+        // A name long enough to wrap the text to several lines on every macOS.
+        let panel = SettingsGuide.makePanel(GuidePanelView(page: .permission(.camera),
+                                                           app: "An App With A Name That Is Far Too Long To Fit On One Line",
                                                            icon: NSImage(), close: {}))
         let container = try #require(panel.contentView)
         #expect(type(of: container) == NSView.self)
         let host = try #require(container.subviews.first as? NSHostingView<GuidePanelView>)
-        // At the 4096 pt measuring height the result would be 4096; a real fit is a few lines of text.
-        #expect((96..<300).contains(SettingsGuide.height(of: panel, width: 420)))
+        // 96 is the floor for one line and would clip this text; 4096 is the measuring height.
+        #expect((110..<300).contains(SettingsGuide.height(of: panel, width: 420)))
         #expect(host.frame == container.bounds)
     }
 }
