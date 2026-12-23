@@ -11,6 +11,8 @@ import UserNotifications
 public enum SettingsPage: Equatable, Sendable {
     /// Login Items & Extensions, such as an `SMAppService` helper waiting for approval.
     case loginItems
+    /// The Camera Extensions list, where a virtual camera waits for approval. Pass `allowed`: macOS gives no status here.
+    case cameraExtensions
     /// Apple Events to another app, by bundle id, such as `com.apple.finder`.
     case automation(target: String)
     case locationServices
@@ -25,6 +27,9 @@ public enum SettingsPage: Equatable, Sendable {
         let privacy = "x-apple.systempreferences:com.apple.preference.security?"
         return switch self {
         case .loginItems: URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!
+        case .cameraExtensions:
+            URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier="
+                + "com.apple.system_extension.cmio.extension-point")!
         case .automation: URL(string: privacy + "Privacy_Automation")!
         case .locationServices: URL(string: privacy + "Privacy_LocationServices")!
         case .localNetwork: URL(string: privacy + "Privacy_LocalNetwork")!
@@ -43,6 +48,7 @@ public enum SettingsPage: Equatable, Sendable {
     var name: String {
         switch self {
         case .loginItems: "Login Items"
+        case .cameraExtensions: "Camera Extensions"
         case .automation: "Automation"
         case .locationServices: "Location Services"
         case .localNetwork: "Local Network"
@@ -96,7 +102,7 @@ public enum SettingsPage: Equatable, Sendable {
         case .locationServices: return CLLocationManager().authorizationStatus == .authorizedAlways
         case .notifications:
             return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized
-        case .localNetwork, .permission: return nil
+        case .cameraExtensions, .localNetwork, .permission: return nil
         }
     }
 

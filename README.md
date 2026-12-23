@@ -101,6 +101,7 @@ Call `guide(_:from:)` to send the user to a page that is not a privacy pane. It 
 | Page | Panel closes when |
 | --- | --- |
 | `.loginItems` | `SMAppService.mainApp` is enabled, or Settings closes |
+| `.cameraExtensions` | `allowed` returns true, or Settings closes (macOS gives no status) |
 | `.automation(target:)` | Apple Events to the target are allowed (checked without asking), or Settings closes |
 | `.locationServices` | Location access is allowed, or Settings closes |
 | `.localNetwork` | Settings closes (macOS gives no status) |
