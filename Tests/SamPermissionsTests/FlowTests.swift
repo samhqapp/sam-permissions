@@ -1,4 +1,6 @@
+import AppKit
 import PermissionFlow
+import SwiftUI
 import Testing
 @testable import SamPermissions
 
@@ -119,5 +121,53 @@ struct FlowTests {
         #expect(await SamPermissions.status(.loginItems, allowed: { true }) { _ in false } == true)
         #expect(await SamPermissions.status(.permission(.camera), allowed: nil) { _ in true } == true)
         #expect(await SamPermissions.status(.localNetwork, allowed: nil) { _ in true } == nil)
+        // PermissionFlow's file probe can read granted while the app is still blocked.
+        #expect(await SamPermissions.status(.permission(.fullDiskAccess), allowed: { false }) { _ in true } == false)
+    }
+
+    @Test func everyPaneHasItsSettingsName() {
+        let macOS27 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+        let names: [PermissionFlowPane: String] = [
+            .accessibility: macOS27 ? "Device Control and Data Access" : "Accessibility",
+            .appManagement: "App Management", .bluetooth: "Bluetooth", .calendars: "Calendars", .camera: "Camera",
+            .developerTools: "Developer Tools", .fullDiskAccess: "Full Disk Access",
+            .inputMonitoring: "Input Monitoring", .mediaAppleMusic: "Media & Apple Music",
+            .microphone: "Microphone", .reminders: "Reminders", .screenRecording: "Screen Recording",
+        ]
+        for pane in PermissionFlowPane.allCases {
+            #expect(SettingsPage.permission(pane).name == names[pane])
+        }
+    }
+
+    @Test func fullDiskAccessLineFollowsTheSystem() {
+        let page = SettingsPage.permission(.fullDiskAccess)
+        #expect(page.line(app: "Hushpen", macOS27_3: true)
+            == "Click + to add Hushpen, then choose Bypass System Protections.")
+        #expect(page.line(app: "Hushpen", macOS27_3: false) == "Click + or turn on the switch next to Hushpen.")
+        #expect(SettingsPage.permission(.camera).line(app: "Hushpen", macOS27_3: true)
+            == "Turn on the switch next to Hushpen.")
+    }
+
+    @Test func fullDiskAccessDropsTheDragPanelOnMacOS27_3() {
+        func uses(_ pane: PermissionFlowPane, _ major: Int, _ minor: Int, _ patch: Int) -> Bool {
+            SamPermissions.usesDragPanel(for: pane, osVersion: .init(majorVersion: major, minorVersion: minor, patchVersion: patch))
+        }
+        #expect(uses(.fullDiskAccess, 26, 5, 0))
+        #expect(uses(.fullDiskAccess, 27, 2, 1))
+        #expect(!uses(.fullDiskAccess, 27, 3, 0))
+        #expect(!uses(.fullDiskAccess, 28, 0, 0))
+        #expect(uses(.screenRecording, 27, 3, 0))
+        #expect(!uses(.camera, 27, 2, 1))
+    }
+
+    @Test @MainActor func panelHostsSwiftUIInAPlainContainer() throws {
+        let panel = SettingsGuide.makePanel(GuidePanelView(page: .permission(.fullDiskAccess), app: "Hushpen",
+                                                           icon: NSImage(), close: {}))
+        let container = try #require(panel.contentView)
+        #expect(type(of: container) == NSView.self)
+        let host = try #require(container.subviews.first as? NSHostingView<GuidePanelView>)
+        // At the 4096 pt measuring height the result would be 4096; a real fit is a few lines of text.
+        #expect((96..<300).contains(SettingsGuide.height(of: panel, width: 420)))
+        #expect(host.frame == container.bounds)
     }
 }
