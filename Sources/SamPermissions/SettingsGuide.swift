@@ -55,10 +55,7 @@ public enum SettingsPage: Equatable, Sendable {
         case .notifications: "Notifications"
         case .permission(let pane):
             switch pane {
-            // macOS 27 renamed the page.
-            case .accessibility:
-                ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
-                    ? "Device Control and Data Access" : "Accessibility"
+            case .accessibility: Self.accessibilityName()
             case .appManagement: "App Management"
             case .bluetooth: "Bluetooth"
             case .calendars: "Calendars"
@@ -74,13 +71,29 @@ public enum SettingsPage: Equatable, Sendable {
         }
     }
 
-    func line(app: String, macOS27_3: Bool = isMacOS27_3OrLater()) -> String {
+    /// macOS 27 and 27.3 each renamed the page; its link stayed the same.
+    static func accessibilityName(
+        _ version: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion
+    ) -> String {
+        if isMacOS27_3OrLater(version) { return "System & App Protection Override" }
+        return version.majorVersion >= 27 ? "Device Control and Data Access" : "Accessibility"
+    }
+
+    /// From 27.3 the Full Disk Access link (macOS stops it on purpose) and the Local Network link (not a known
+    /// anchor) open only the Privacy & Security list, so their lines start with the row to click.
+    /// `outer` is the app in Applications that holds this helper app; see `outerAppName(of:)`.
+    func line(app: String, inside outer: String? = nil, macOS27_3: Bool = isMacOS27_3OrLater()) -> String {
         switch self {
         case .automation(let target): "Turn on \(Self.appName(bundleID: target)) under \(app)."
         case .notifications: "Turn on Allow notifications."
-        case .permission(.fullDiskAccess):
-            macOS27_3 ? "Click + to add \(app), then choose Bypass System Protections."
-                : "Click + or turn on the switch next to \(app)."
+        case .localNetwork where macOS27_3: "Click Local Network, then turn on the switch next to \(app)."
+        case .permission(.fullDiskAccess) where macOS27_3:
+            if let outer {
+                "Click Full Disk Access, then +. Press ⇧⌘G and paste the path to add \(app), inside \(outer). Choose Bypass System Protections."
+            } else {
+                "Click Full Disk Access, then + to add \(app). Choose Bypass System Protections."
+            }
+        case .permission(.fullDiskAccess): "Click + or turn on the switch next to \(app)."
         default: "Turn on the switch next to \(app)."
         }
     }
@@ -124,6 +137,14 @@ public enum SettingsPage: Equatable, Sendable {
         let name = FileManager.default.displayName(atPath: url.path)
         return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
+
+    /// The app in Applications that holds a helper app, such as `Outer.app/Contents/Helpers/Helper.app`; nil when
+    /// `url` is not inside another app. macOS grants the helper itself, but the + picker shows only the outer app.
+    static func outerAppName(of url: URL) -> String? {
+        let parts = url.pathComponents
+        guard let index = parts.dropLast().firstIndex(where: { $0.hasSuffix(".app") }) else { return nil }
+        return appName(at: URL(fileURLWithPath: NSString.path(withComponents: Array(parts[...index]))))
+    }
 }
 
 /// The panel under System Settings. It follows the window from window-server bounds (no Accessibility), never
@@ -139,7 +160,8 @@ final class SettingsGuide {
     func show(_ page: SettingsPage, from source: CGRect?, granted: @escaping @MainActor () async -> Bool?) {
         close()
         let app = SettingsPage.appName(at: Bundle.main.bundleURL)
-        let panel = Self.makePanel(GuidePanelView(page: page, app: app,
+        let outer = SettingsPage.outerAppName(of: Bundle.main.bundleURL)
+        let panel = Self.makePanel(GuidePanelView(page: page, app: app, outer: outer, path: Bundle.main.bundlePath,
                                                   icon: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath),
                                                   close: { [weak self] in self?.close() }))
         self.panel = panel
@@ -257,8 +279,16 @@ private final class GuidePanel: NSPanel {
 struct GuidePanelView: View {
     let page: SettingsPage
     let app: String
+    var outer: String?
+    var path = ""
     let icon: NSImage
     let close: () -> Void
+    @State private var copied = false
+
+    /// Only the + picker needs the path: it cannot open the outer app to reach the helper.
+    private var needsPath: Bool {
+        outer != nil && page == .permission(.fullDiskAccess) && SettingsPage.isMacOS27_3OrLater()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -278,10 +308,19 @@ struct GuidePanelView: View {
             }
             HStack(spacing: 8) {
                 Image(nsImage: icon).resizable().frame(width: 32, height: 32).cornerRadius(10)
-                Text(page.line(app: app))
+                Text(page.line(app: app, inside: outer))
                     .font(.system(size: 16))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if needsPath {
+                    Button {
+                        NSPasteboard.general.clearContents()
+                        copied = NSPasteboard.general.setString(path, forType: .string)
+                    } label: {
+                        // A fixed width, so the text beside it does not move.
+                        Text(copied ? "Copied" : "Copy Path").frame(width: 66)
+                    }
+                }
             }
             .padding(6)
             .background(.background.opacity(0.65), in: RoundedRectangle(cornerRadius: 16, style: .continuous))

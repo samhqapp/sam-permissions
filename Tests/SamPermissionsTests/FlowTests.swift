@@ -128,9 +128,8 @@ struct FlowTests {
     }
 
     @Test func everyPaneHasItsSettingsName() {
-        let macOS27 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
         let names: [PermissionFlowPane: String] = [
-            .accessibility: macOS27 ? "Device Control and Data Access" : "Accessibility",
+            .accessibility: SettingsPage.accessibilityName(ProcessInfo.processInfo.operatingSystemVersion),
             .appManagement: "App Management", .bluetooth: "Bluetooth", .calendars: "Calendars", .camera: "Camera",
             .developerTools: "Developer Tools", .fullDiskAccess: "Full Disk Access",
             .inputMonitoring: "Input Monitoring", .mediaAppleMusic: "Media & Apple Music",
@@ -141,10 +140,48 @@ struct FlowTests {
         }
     }
 
+    @Test func accessibilityPageNameFollowsTheSystem() {
+        func name(_ major: Int, _ minor: Int) -> String {
+            SettingsPage.accessibilityName(.init(majorVersion: major, minorVersion: minor, patchVersion: 0))
+        }
+        #expect(name(26, 5) == "Accessibility")
+        #expect(name(27, 2) == "Device Control and Data Access")
+        #expect(name(27, 3) == "System & App Protection Override")
+        #expect(name(28, 0) == "System & App Protection Override")
+    }
+
+    /// The + picker shows file names, whatever the bundle calls itself.
+    @Test func guideUsesTheNameShownInApplications() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let outer = root.appendingPathComponent("Main App.app")
+        let helper = outer.appendingPathComponent("Contents/Helpers/Agents Helper.app")
+        for app in [outer, helper] {
+            let contents = app.appendingPathComponent("Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            let info = ["CFBundleName": "Other", "CFBundleDisplayName": "Other", "CFBundlePackageType": "APPL"]
+            try PropertyListEncoder().encode(info).write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        #expect(SettingsPage.appName(at: outer) == "Main App")
+        #expect(SettingsPage.outerAppName(of: outer) == nil)
+        #expect(SettingsPage.appName(at: helper) == "Agents Helper")
+        #expect(SettingsPage.outerAppName(of: helper) == "Main App")
+    }
+
+    @Test func localNetworkLineFollowsTheSystem() {
+        #expect(SettingsPage.localNetwork.line(app: "Hushpen", macOS27_3: true)
+            == "Click Local Network, then turn on the switch next to Hushpen.")
+        #expect(SettingsPage.localNetwork.line(app: "Hushpen", macOS27_3: false)
+            == "Turn on the switch next to Hushpen.")
+    }
+
     @Test func fullDiskAccessLineFollowsTheSystem() {
         let page = SettingsPage.permission(.fullDiskAccess)
         #expect(page.line(app: "Hushpen", macOS27_3: true)
-            == "Click + to add Hushpen, then choose Bypass System Protections.")
+            == "Click Full Disk Access, then + to add Hushpen. Choose Bypass System Protections.")
+        #expect(page.line(app: "Agents Helper", inside: "Main App", macOS27_3: true)
+            == "Click Full Disk Access, then +. Press ⇧⌘G and paste the path to add Agents Helper, inside Main App. "
+            + "Choose Bypass System Protections.")
         #expect(page.line(app: "Hushpen", macOS27_3: false) == "Click + or turn on the switch next to Hushpen.")
         #expect(SettingsPage.permission(.camera).line(app: "Hushpen", macOS27_3: true)
             == "Turn on the switch next to Hushpen.")
